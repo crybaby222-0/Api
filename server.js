@@ -19,6 +19,8 @@ import * as shortener from './lib/shorten.js';
 import { horoscopo } from './lib/horoscopo.js';
 import { classify } from './lib/classify.js';
 import { quoteImage } from './lib/quote.js';
+import { fetchBuffer } from './lib/http.js';
+import { UA } from './lib/web.js';
 
 const PORT = Number(process.env.API_PORT || process.env.PORT || 3000);
 const HOST = process.env.API_HOST || '127.0.0.1';          // só a própria máquina; use 0.0.0.0 se o bot estiver em outro servidor
@@ -112,6 +114,15 @@ const routes = {
   },
   '/api/canvas/quote': async (q, req, res) => { need(q, 'texto'); binary(res, await quoteImage(q), 'image/png'); },
 
+  // Baixa a mídia do Pinterest pela API (o bot usa quando o servidor dele é bloqueado pelo i.pinimg.com)
+  '/api/media/proxy': async (q, req, res) => {
+    const u = q.url || need(q, 'query');
+    let host = '';
+    try { host = new URL(u).hostname; } catch { return json(res, 400, { status: false, error: 'URL inválida' }); }
+    if (!/(^|\.)pinimg\.com$/i.test(host)) return json(res, 400, { status: false, error: 'Só é permitido baixar mídia do Pinterest (pinimg.com)' });
+    const buf = await fetchBuffer(u, { maxBytes: 60 * 1024 * 1024, timeout: 45000, headers: { 'user-agent': UA, referer: 'https://www.pinterest.com/', accept: 'image/avif,image/webp,image/*,video/*,*/*;q=0.8' } });
+    binary(res, buf, /\.mp4(\?|$)/i.test(u) ? 'video/mp4' : /\.png(\?|$)/i.test(u) ? 'image/png' : /\.webp(\?|$)/i.test(u) ? 'image/webp' : 'image/jpeg');
+  },
   '/api/downloads/instagram': async (q, req, res) => {
     const medias = await memo(`ig:${q.query}`, () => instagram.download(need(q, 'query'), baseUrl(req)), 10 * 60 * 1000);
     json(res, 200, { status: true, resposta: { medias } });
