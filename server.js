@@ -120,8 +120,9 @@ const routes = {
     let host = '';
     try { host = new URL(u).hostname; } catch { return json(res, 400, { status: false, error: 'URL inválida' }); }
     if (!/(^|\.)pinimg\.com$/i.test(host)) return json(res, 400, { status: false, error: 'Só é permitido baixar mídia do Pinterest (pinimg.com)' });
-    const buf = await fetchBuffer(u, { maxBytes: 60 * 1024 * 1024, timeout: 45000, headers: { 'user-agent': UA, referer: 'https://www.pinterest.com/', accept: 'image/avif,image/webp,image/*,video/*,*/*;q=0.8' } });
-    binary(res, buf, /\.mp4(\?|$)/i.test(u) ? 'video/mp4' : /\.png(\?|$)/i.test(u) ? 'image/png' : /\.webp(\?|$)/i.test(u) ? 'image/webp' : 'image/jpeg');
+    const real = /i\.pinimg\.com\/(\d+x|originals)\//.test(u) ? await pinterest.bestImage(u) : u;
+    const buf = await fetchBuffer(real, { maxBytes: 60 * 1024 * 1024, timeout: 45000, headers: { 'user-agent': UA, referer: 'https://www.pinterest.com/', accept: 'image/avif,image/webp,image/*,video/*,*/*;q=0.8' } });
+    binary(res, buf, /\.mp4(\?|$)/i.test(real) ? 'video/mp4' : /\.png(\?|$)/i.test(real) ? 'image/png' : /\.webp(\?|$)/i.test(real) ? 'image/webp' : 'image/jpeg');
   },
   '/api/downloads/instagram': async (q, req, res) => {
     const medias = await memo(`ig:${q.query}`, () => instagram.download(need(q, 'query'), baseUrl(req)), 10 * 60 * 1000);
