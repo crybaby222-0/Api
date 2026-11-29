@@ -204,7 +204,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const q = Object.fromEntries(url.searchParams);
   try {
-    if (url.pathname === '/health') return json(res, 200, { status: true, name: 'nazuna-api' });
+    if (url.pathname === '/health') return json(res, 200, { status: true, name: 'nazuna-api', pinterest: 'v3-realpin-bing' });
     if (url.pathname.startsWith('/files/')) return serveFile(req, res, url.pathname.slice(7)); // nomes aleatórios, expiram em 30 min
     if (url.pathname.startsWith('/s/')) { // link encurtado (público)
       const dest = shortener.resolve(decodeURIComponent(url.pathname.slice(3)));
